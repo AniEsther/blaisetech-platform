@@ -33,8 +33,8 @@ export default function AdminDashboard() {
   const [editingJobId, setEditingJobId] = useState(null);
   const [editJobForm, setEditJobForm] = useState({});
 
-  const [newTechnician, setNewTechnician] = useState({ fullName: '', email: '', phone: '', password: '' });
-  const [credentials, setCredentials] = useState(null);
+  const [newTechnician, setNewTechnician] = useState({ fullName: '', email: '', phone: '' });
+  const [inviteLink, setInviteLink] = useState('');
   const [editingTechnicianId, setEditingTechnicianId] = useState(null);
   const [editTechnicianForm, setEditTechnicianForm] = useState({});
   const [newTask, setNewTask] = useState({ technicianId: '', title: '', instructions: '', dueDate: '', bookingId: '' });
@@ -217,15 +217,15 @@ export default function AdminDashboard() {
   async function inviteTechnician(e) {
     e.preventDefault();
     setMessage('');
-    setCredentials(null);
+    setInviteLink('');
     try {
       const res = await api.post('/admin/technicians', newTechnician);
-      setNewTechnician({ fullName: '', email: '', phone: '', password: '' });
-      setMessage(res.data.message);
-      setCredentials(res.data.credentials);
+      setNewTechnician({ fullName: '', email: '', phone: '' });
+      setMessage('Technician invited. Share the setup link below with them.');
+      if (res.data.devInviteToken) setInviteLink(`${window.location.origin}/set-password/${res.data.devInviteToken}`);
       loadAll();
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not create technician.');
+      setMessage(err.response?.data?.message || 'Could not invite technician.');
     }
   }
   async function assignTask(e) {
@@ -263,16 +263,15 @@ export default function AdminDashboard() {
     }
   }
   async function resendTechnicianInvite(id) {
-    if (!window.confirm('Set a new password for this technician? Their old password will stop working.')) return;
     setMessage('');
-    setCredentials(null);
+    setInviteLink('');
     try {
-      const res = await api.patch(`/admin/technicians/${id}/resend-invite`, {});
+      const res = await api.patch(`/admin/technicians/${id}/resend-invite`);
       setMessage(res.data.message);
-      setCredentials(res.data.credentials);
+      if (res.data.devInviteToken) setInviteLink(`${window.location.origin}/set-password/${res.data.devInviteToken}`);
       loadAll();
     } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not reset password.');
+      setMessage(err.response?.data?.message || 'Could not resend invite.');
     }
   }
   function startEditTechnician(t) {
@@ -680,35 +679,24 @@ export default function AdminDashboard() {
       {tab === 'technicians' && (
         <div>
           <div className="panel-card">
-            <h3>Add a Technician</h3>
+            <h3>Invite a Technician</h3>
             <p style={{ color: 'var(--grey)', marginTop: -4 }}>
-              Create the technician's account here. Their login email and password appear right below
-              after you save, so you can give them straight to the technician. Leave the password
-              blank and one will be generated for you.
+              The technician creates their own password and fills in their own details (home address,
+              specialization, etc.) using a setup link — you don't set a password for them.
             </p>
             <form onSubmit={inviteTechnician} className="form">
               <div className="form-row">
                 <input placeholder="Full name" required value={newTechnician.fullName} onChange={(e) => setNewTechnician({ ...newTechnician, fullName: e.target.value })} />
-                <input placeholder="Email (their login)" type="email" required value={newTechnician.email} onChange={(e) => setNewTechnician({ ...newTechnician, email: e.target.value })} />
+                <input placeholder="Email" type="email" required value={newTechnician.email} onChange={(e) => setNewTechnician({ ...newTechnician, email: e.target.value })} />
                 <input placeholder="Phone" value={newTechnician.phone} onChange={(e) => setNewTechnician({ ...newTechnician, phone: e.target.value })} />
-                <input placeholder="Password (optional, min 8 characters)" value={newTechnician.password} onChange={(e) => setNewTechnician({ ...newTechnician, password: e.target.value })} />
               </div>
-              <button type="submit" className="btn-primary">Create Technician</button>
+              <button type="submit" className="btn-primary">Send Invite</button>
             </form>
-            {credentials && (
-              <div className="notice" style={{ background: '#f4e3c1', borderLeftColor: '#8c1a33', marginTop: 12 }}>
-                <strong>Technician login details (shown once, copy them now)</strong>
-                <div style={{ margin: '8px 0', fontFamily: 'monospace', wordBreak: 'break-all' }}>
-                  Website: {window.location.origin}/login<br />
-                  Email: {credentials.email}<br />
-                  Password: {credentials.password}
-                </div>
-                <button type="button" className="btn-small primary" onClick={() => {
-                  const text = `Blaisetech technician login\nWebsite: ${window.location.origin}/login\nEmail: ${credentials.email}\nPassword: ${credentials.password}`;
-                  if (navigator.clipboard) navigator.clipboard.writeText(text);
-                  setMessage('Login details copied.');
-                }}>Copy details</button>
-              </div>
+            {inviteLink && (
+              <p className="notice" style={{ background: '#f4e3c1', borderLeftColor: '#8c1a33', wordBreak: 'break-all' }}>
+                <strong>Developer note:</strong> no email service is connected yet, so here's the setup
+                link to share with the technician manually — <a href={inviteLink}>{inviteLink}</a>
+              </p>
             )}
           </div>
 
@@ -745,7 +733,7 @@ export default function AdminDashboard() {
                     <td>
                       {t.accountSetupComplete
                         ? <span className="badge confirmed">Set up</span>
-                        : <span className="badge pending">Needs password reset</span>}
+                        : <span className="badge pending">Invite pending</span>}
                     </td>
                     <td>
                       {t.isActive
@@ -753,7 +741,9 @@ export default function AdminDashboard() {
                         : <span className="badge cancelled">Revoked</span>}
                     </td>
                     <td className="table-actions">
-                      <button className="btn-small primary" onClick={() => resendTechnicianInvite(t.id)}>Reset Password</button>
+                      {!t.accountSetupComplete && (
+                        <button className="btn-small primary" onClick={() => resendTechnicianInvite(t.id)}>Resend Invite</button>
+                      )}
                       <button className="btn-small" onClick={() => startEditTechnician(t)}>Edit</button>
                       {t.isActive
                         ? <button className="btn-small danger" onClick={() => deactivateTechnician(t.id)}>Revoke Access</button>
