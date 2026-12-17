@@ -28,8 +28,8 @@ const COLORS = {
 };
 
 const COMPANY_NAME = 'Blaisetech Global Resources';
-const COMPANY_ADDRESS = '100 Amechi Aoad, Topland, Amechi, Enugu State, Nigeria';
-const COMPANY_PHONE = '0902-192-4553';
+const COMPANY_ADDRESS = '9 Umuokwor Ogbodo Street, Topland, Amechi, Enugu State, Nigeria';
+const COMPANY_PHONE = '0800-000-0000';
 
 // heading: short bold line at the top of the card (e.g. "New Service Booking")
 // message: the body text — plain text, newlines become line breaks

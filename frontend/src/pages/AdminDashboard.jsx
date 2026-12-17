@@ -1,6 +1,6 @@
 // pages/AdminDashboard.jsx — admin's control center for every module of the platform.
 import React, { useEffect, useState } from 'react';
-import api from '../api/axios';
+import api, { assetUrl } from '../api/axios';
 import { DocumentIcon, ReceiptIcon, ClipboardIcon, TruckIcon } from '../components/Icons';
 
 export default function AdminDashboard() {
@@ -461,7 +461,7 @@ export default function AdminDashboard() {
               </div>
 
               {q.documentUrl && (
-                <a href={q.documentUrl} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />View Currently Attached Document</a>
+                <a href={assetUrl(q.documentUrl)} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />View Currently Attached Document</a>
               )}
 
               <div className="quote-actions">
@@ -493,7 +493,7 @@ export default function AdminDashboard() {
                 <td>{inv.Quotation?.Service?.name}</td>
                 <td>₦{Number(inv.totalAmount).toLocaleString()}</td>
                 <td><span className={`badge ${inv.status}`}>{inv.status.replace('_', ' ')}</span></td>
-                <td>{inv.receiptUrl ? <a href={inv.receiptUrl} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Receipt</a> : <span className="no-file">Not uploaded</span>}</td>
+                <td>{inv.receiptUrl ? <a href={assetUrl(inv.receiptUrl)} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Receipt</a> : <span className="no-file">Not uploaded</span>}</td>
                 <td>
                   {inv.status === 'pending_confirmation' && (
                     <button className="btn-small primary" onClick={() => confirmPayment(inv)}>Confirm Payment</button>
@@ -655,7 +655,7 @@ export default function AdminDashboard() {
                             </div>
                             <p>{app.coverLetter}</p>
                             <div className="table-actions">
-                              <a href={app.cvUrl} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />Download CV</a>
+                              <a href={assetUrl(app.cvUrl)} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />Download CV</a>
                               <select value={app.status} onChange={(e) => updateApplicationStatus(job.id, app.id, e.target.value)}>
                                 <option value="submitted">Submitted</option>
                                 <option value="reviewed">Reviewed</option>
@@ -864,7 +864,7 @@ export default function AdminDashboard() {
               </div>
 
               {o.receiptUrl && (
-                <a href={o.receiptUrl} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
+                <a href={assetUrl(o.receiptUrl)} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
               )}
               {o.paymentStatus === 'pending_confirmation' && (
                 <button className="btn-small primary" style={{ marginTop: 10 }} onClick={() => confirmOrderPayment(o.id)}>Confirm Payment</button>
@@ -906,7 +906,7 @@ export default function AdminDashboard() {
           <div className="card-grid">
             {projects.map((p) => (
               <div key={p.id} className="card product-card">
-                {p.imageUrl && <img src={p.imageUrl} alt={p.title} />}
+                {p.imageUrl && <img src={assetUrl(p.imageUrl)} alt={p.title} />}
                 {editingProjectId === p.id ? (
                   <div className="form">
                     <label>Title</label>

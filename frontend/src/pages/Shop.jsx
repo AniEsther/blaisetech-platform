@@ -2,21 +2,25 @@
 // Browsing is open to everyone; ordering happens from the logged-in customer
 // dashboard's "Shop Products" tab, which uses this same product data.
 import { useEffect, useState } from 'react';
+import Seo from '../components/Seo';
 import { Link } from 'react-router-dom';
-import api from '../api/axios';
+import api, { assetUrl } from '../api/axios';
+import { LoadError } from '../components/Loading';
 import { useAuth } from '../context/AuthContext';
 import { ShieldIcon, ClockIcon, ToolIcon, BoltIcon } from '../components/Icons';
 
 export default function Shop() {
   const { user } = useAuth();
   const [products, setProducts] = useState([]);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
-    api.get('/products').then((res) => setProducts(res.data));
+    api.get('/products').then((res) => setProducts(res.data)).catch(() => setLoadError(true));
   }, []);
 
   return (
     <div>
+      <Seo title="Shop" description="Buy electrical parts and equipment online from Blaisetech Global Resources, Enugu." />
       <section className="hero" style={{ padding: '70px 20px' }}>
         <p className="eyebrow">Shop Genuine Parts</p>
         <h1>Skip the Guesswork. Buy What Your Electrician Would Buy.</h1>
@@ -75,7 +79,7 @@ export default function Shop() {
         <div className="card-grid" style={{ marginTop: 10 }}>
           {products.map((p) => (
             <div key={p.id} className="card product-card">
-              {p.imageUrl && <img src={p.imageUrl} alt={p.name} />}
+              {p.imageUrl && <img src={assetUrl(p.imageUrl)} alt={p.name} loading="lazy" />}
               <h3>{p.name}</h3>
               <p>{p.description}</p>
               <p className="price">₦{Number(p.price).toLocaleString()}</p>
@@ -87,7 +91,8 @@ export default function Shop() {
               )}
             </div>
           ))}
-          {products.length === 0 && <p>No products listed yet — check back soon.</p>}
+          {loadError && <LoadError />}
+          {!loadError && products.length === 0 && <p>No products listed yet — check back soon.</p>}
         </div>
       </div>
     </div>

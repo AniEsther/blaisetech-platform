@@ -8,7 +8,7 @@ export default function Testimonials() {
   const [reviews, setReviews] = useState([]);
 
   useEffect(() => {
-    api.get('/reviews').then((res) => setReviews(res.data.slice(0, 3)));
+    api.get('/reviews').then((res) => setReviews(res.data.slice(0, 3))).catch(() => {});
   }, []);
 
   if (reviews.length === 0) return null;

@@ -27,6 +27,20 @@ async function seed() {
       console.log('✅ Default admin created -> email: admin@blaisetech.com | password: Admin@12345');
     }
 
+    // 1b) Demo technician and customer accounts (for demonstrations and the defence).
+    // IMPORTANT: delete or change these passwords before real customers use the site.
+    const demoUsers = [
+      { fullName: 'Demo Technician', email: 'technician@blaisetech.com', phone: '08000000001', password: 'Tech@12345', role: 'technician', specialization: 'Electrical and Solar Installation', homeAddress: 'Enugu, Nigeria' },
+      { fullName: 'Demo Customer', email: 'customer@blaisetech.com', phone: '08000000002', password: 'Customer@12345', role: 'customer' },
+    ];
+    for (const u of demoUsers) {
+      const exists = await User.findOne({ where: { email: u.email } });
+      if (!exists) {
+        await User.create({ ...u, password: await bcrypt.hash(u.password, 10), accountSetupComplete: true, isActive: true });
+        console.log(`✅ Demo ${u.role} created -> email: ${u.email} | password: ${u.password}`);
+      }
+    }
+
     // 2) Starter services
     const serviceCount = await Service.count();
     if (serviceCount === 0) {

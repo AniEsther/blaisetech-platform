@@ -1,10 +1,11 @@
 // pages/About.jsx — richer company story and values.
-import PhotoPlaceholder from '../components/PhotoPlaceholder';
+import Seo from '../components/Seo';
 import { ShieldIcon, ClockIcon, ToolIcon } from '../components/Icons';
 
 export default function About() {
   return (
     <div>
+      <Seo title="About Us" description="Blaisetech Global Resources is an electrical engineering and technology company in Amechi, Enugu State, offering installation, solar, maintenance and consultation services." />
       <section className="hero" style={{ padding: '60px 20px' }}>
         <p className="eyebrow">About Us</p>
         <h1>About Blaisetech Global Resources</h1>
@@ -30,8 +31,12 @@ export default function About() {
               hands-on field expertise with a digital platform that keeps customers
               informed at every step, from first request to final invoice.
             </p>
-          </div>        
-          <img src="public\images\OIP.webp" alt="Our team on site" style={{ width: '100%', borderRadius: 10 }} />
+          </div>
+          <div className="about-panel">
+            <p className="eyebrow">Our promise</p>
+            <h3>Professionalism Par Excellence</h3>
+            <p>Clear quotations before work begins, safe installations, and an online record of every request from booking to final invoice.</p>
+          </div>
         </div>
       </div>
 

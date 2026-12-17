@@ -10,6 +10,7 @@ const sequelize = require('./config/db');
 require('./models'); // loads all models + their relationships
 
 const errorHandler = require('./middleware/errorHandler');
+const ensureAdmin = require('./utils/ensureAdmin');
 
 // Route modules — one per feature area of the platform
 const authRoutes = require('./routes/authRoutes');
@@ -30,9 +31,14 @@ const messageRoutes = require('./routes/messageRoutes');
 const app = express();
 
 // --- Global middleware ---
-app.use(cors({
-  origin: 'https://blaisetechglobalresources.netlify.app',
-}));
+// Allow the website to call this API. Set FRONTEND_URL on Railway to your
+// Netlify address (several addresses can be separated by commas). If it is
+// not set, any website may call the API (fine for development).
+const allowedOrigins = (process.env.FRONTEND_URL || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+app.use(cors(allowedOrigins.length ? { origin: allowedOrigins } : undefined));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'))); // serve uploaded photos/CVs
@@ -41,6 +47,8 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'))); // serve u
 app.get('/', (req, res) => {
   res.json({ message: 'Blaisetech Global Resources API is running.' });
 });
+
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
 // --- Feature routes ---
 app.use('/api/auth', authRoutes);
@@ -68,35 +76,21 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-console.log('Attempting DB connection with:', {
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT,
-  user: process.env.DB_USER,
-  database: process.env.DB_NAME,
-  passwordSet: !!process.env.DB_PASSWORD,
-});
-
-// Connect to the database, sync the tables, then start listening
 // Connect to the database, sync the tables, then start listening
 sequelize
   .authenticate()
   .then(() => {
     console.log('✅ Connected to MySQL database.');
+    // { alter: true } auto-updates tables to match the models — great for
+    // development. In production you would use proper migrations instead.
     return sequelize.sync({ alter: true });
   })
+  .then(() => ensureAdmin())
   .then(() => {
     app.listen(PORT, () => {
       console.log(`🚀 Server running at http://localhost:${PORT}`);
     });
   })
   .catch((err) => {
-    // Print everything useful — err.message alone can come back blank or
-    // unhelpful for connection-level failures. err.original/err.parent is
-    // where Sequelize hides the actual driver error (wrong host, wrong
-    // password, connection refused, etc.).
-    console.error('❌ Unable to connect to the database.');
-    console.error('Error name:', err.name);
-    console.error('Error message:', err.message);
-    console.error('Error code:', err.original?.code || err.parent?.code);
-    console.error('Full error:', JSON.stringify(err, Object.getOwnPropertyNames(err), 2));
+    console.error('❌ Unable to connect to the database:', err.message);
   });

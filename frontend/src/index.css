@@ -29,7 +29,7 @@ h1, h2, h3 { color: var(--charcoal); font-weight: 700; }
 .main-content { flex: 1; }
 
 /* Navbar */
-.navbar { background: var(--charcoal); border-bottom: 3px solid var(--accent); color: white; }
+.navbar { background: var(--primary-dark); border-bottom: 3px solid var(--accent); color: white; }
 .navbar-inner { max-width: 1140px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; position: relative; }
 .brand { color: white; font-weight: 800; text-decoration: none; font-size: 1.15rem; letter-spacing: 0.3px; }
 .brand span { color: var(--accent); }
@@ -41,17 +41,10 @@ h1, h2, h3 { color: var(--charcoal); font-weight: 700; }
 /* Hamburger button — hidden on desktop, shown on mobile below */
 .menu-toggle {
   display: none;
-  background: none; border: none; cursor: pointer;
-  padding: 8px; border-radius: 6px;
-  align-items: center; justify-content: center;
-  color: #e6e4e3;
-  transition: background 0.15s, color 0.15s;
+  background: none; border: none; color: white; cursor: pointer;
+  padding: 6px; align-items: center; justify-content: center;
 }
-.menu-toggle:hover, .menu-toggle:active {
-  color: white;
-  background: rgba(255,255,255,0.08);
-}
-.menu-toggle svg { width: 24px; height: 24px; stroke: currentColor; fill: none; }
+.menu-toggle svg { width: 26px; height: 26px; }
 
 /* --- Mobile navbar (screens narrower than 900px) --- */
 @media (max-width: 900px) {
@@ -384,3 +377,37 @@ h1, h2, h3 { color: var(--charcoal); font-weight: 700; }
 .order-card .order-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 10px; font-size: 0.88rem; }
 .order-card .order-details-grid .label { color: var(--grey); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.4px; display: block; margin-bottom: 2px; }
 .order-card .order-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
+
+
+/* ---------- Added: standard-site polish ---------- */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #e0a3b0; outline-offset: 2px;
+}
+.brand { display: inline-flex; align-items: center; gap: 8px; }
+.brand-mark { border-radius: 7px; flex: none; }
+.state-msg { padding: 16px 0; color: var(--grey); width: 100%; }
+.state-msg.error { color: var(--danger); }
+.project-tile { height: 160px; border-radius: 8px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+.project-tile svg { width: 56px; height: 56px; stroke: #fff; fill: none; opacity: 0.9; }
+.about-panel { background: var(--grey-light); border-left: 5px solid var(--primary); border-radius: 8px; padding: 28px; align-self: start; }
+.about-panel h3 { margin-top: 4px; }
+.legal { max-width: 800px; margin: 0 auto; }
+.legal h3 { margin-top: 28px; }
+.legal-date { color: var(--grey); font-size: 0.85rem; margin-top: 30px; }
+.consent-note { font-size: 0.82rem; color: var(--grey); margin: 4px 0 10px; }
+.footer-social svg { stroke: currentColor; }
+.footer-social a { display: inline-flex; align-items: center; justify-content: center; }
+.footer-contact-item .ico { display: inline-flex; width: 20px; flex: none; }
+.footer-contact-item .ico svg { width: 16px; height: 16px; stroke: currentColor; }
+.footer-contact-item a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.footer-bottom { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.footer-legal a { color: inherit; }
+.section a:not([class]) { color: var(--primary); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; animation: none !important; } }
+/* contrast fixes on dark burgundy backgrounds */
+.brand-text span, .footer-brand span { color: #f0b3c0; }
+.hero-stats strong { color: #f6c4ce; }
+.footer-bottom { padding: 18px max(20px, calc((100% - 1100px) / 2)); }
+.brand-text { color: #ffffff; }
+.brand .brand-text { color: #ffffff; }
+.brand .brand-text span { color: #f0b3c0; }

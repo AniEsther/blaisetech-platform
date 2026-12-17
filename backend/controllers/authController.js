@@ -85,6 +85,7 @@ async function getMe(req, res, next) {
 }
 
 // POST /api/auth/forgot-password
+// NOTE: no email service is wired up yet — see devResetToken comment below.
 async function forgotPassword(req, res, next) {
   try {
     const { email } = req.body;
@@ -114,6 +115,9 @@ async function forgotPassword(req, res, next) {
     });
 
     const response = { message: 'If an account with that email exists, a reset link has been sent to it.' };
+    // Only fall back to returning the token directly if no email service is
+    // configured yet — once SMTP is set up, the real link goes out by email
+    // and is never included in the API response.
     if (!emailSent) response.devResetToken = rawToken;
 
     res.json(response);

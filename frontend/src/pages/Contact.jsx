@@ -1,6 +1,9 @@
 // pages/Contact.jsx — contact info plus a message/review drop-box.
 import { useState } from 'react';
 import api from '../api/axios';
+import Seo from '../components/Seo';
+import { Link } from 'react-router-dom';
+import siteConfig from '../siteConfig';
 
 export default function Contact() {
   const [form, setForm] = useState({ name: '', email: '', message: '', rating: 0 });
@@ -20,6 +23,7 @@ export default function Contact() {
 
   return (
     <div>
+      <Seo title="Contact Us" description="Contact Blaisetech Global Resources in Amechi, Enugu for electrical installation, solar systems and emergency repairs." />
       <section className="hero" style={{ padding: '60px 20px' }}>
         <p className="eyebrow">Get In Touch</p>
         <h1>Contact Blaisetech Global Resources</h1>
@@ -30,15 +34,20 @@ export default function Contact() {
         <div className="card-grid">
           <div className="card">
             <h3>Visit Us</h3>
-            <p>100 Amechi road,<br />Topland, Amechi,<br />Enugu State, Nigeria.</p>
+            <p>{siteConfig.ADDRESS_LINES.map((l, i) => <span key={i}>{l}{i < siteConfig.ADDRESS_LINES.length - 1 && <br />}</span>)}</p>
           </div>
           <div className="card">
             <h3>Call or Email</h3>
-            <p>Phone: 0902-192-4553<br />Email: blaisetechglobalresources@gmail.com</p>
+            <p>
+              {siteConfig.PHONE && <>Phone: <a href={`tel:${siteConfig.PHONE.replace(/\s+/g, '')}`}>{siteConfig.PHONE}</a><br /></>}
+              {siteConfig.WHATSAPP && <>WhatsApp: <a href={`https://wa.me/${siteConfig.WHATSAPP}`} target="_blank" rel="noreferrer">Chat with us</a><br /></>}
+              Email: <a href={`mailto:${siteConfig.EMAIL}`}>{siteConfig.EMAIL}</a>
+              {siteConfig.INSTAGRAM && <><br />Instagram: <a href={`https://instagram.com/${siteConfig.INSTAGRAM}`} target="_blank" rel="noreferrer">@{siteConfig.INSTAGRAM}</a></>}
+            </p>
           </div>
           <div className="card">
             <h3>Business Hours</h3>
-            <p>Monday – Saturday: 8:00 AM – 6:00 PM<br />Emergency service: 24/7</p>
+            <p>{siteConfig.HOURS}<br />{siteConfig.EMERGENCY_HOURS}</p>
           </div>
         </div>
       </div>
@@ -75,7 +84,8 @@ export default function Contact() {
             <label>Your Message</label>
             <textarea required placeholder="Tell us what's on your mind..." value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
 
-            <button type="submit" className="btn-primary">Send Message</button>
+            <p className="consent-note">We use your details only to reply to you — see our <Link to="/privacy">Privacy Policy</Link>.</p>
+          <button type="submit" className="btn-primary">Send Message</button>
           </form>
           {status && <p className="notice">{status}</p>}
         </div>

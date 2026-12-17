@@ -17,7 +17,8 @@ export default function Navbar() {
     navigate('/');
   }
 
-  // Close the mobile menu automatically whenever a link is clicked.
+  // Close the mobile menu automatically whenever the route changes
+  // (clicking a link), so it doesn't stay open after navigating.
   function handleLinkClick() {
     setMenuOpen(false);
   }
@@ -25,7 +26,7 @@ export default function Navbar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <Link to="/" className="brand" onClick={handleLinkClick}>Blaisetech Global Resources</Link>
+        <Link to="/" className="brand" onClick={handleLinkClick}><img src="/favicon.svg" alt="" className="brand-mark" width="30" height="30" /><span className="brand-text">Blaise<span>tech</span> Global Resources</span></Link>
 
         <button
           className="menu-toggle"

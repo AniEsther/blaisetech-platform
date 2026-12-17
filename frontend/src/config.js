@@ -8,3 +8,16 @@
 // shows a "coming soon" message instead of opening the checkout popup.
 // Flip it to true once those keys are set up for real.
 export const ONLINE_PAYMENTS_ENABLED = false;
+
+// Loads Paystack's checkout script only when a customer actually pays online,
+// instead of slowing down every page of the site.
+export function loadPaystack() {
+  return new Promise((resolve) => {
+    if (window.PaystackPop) return resolve();
+    const tag = document.createElement('script');
+    tag.src = 'https://js.paystack.co/v1/inline.js';
+    tag.onload = () => resolve();
+    tag.onerror = () => resolve();
+    document.body.appendChild(tag);
+  });
+}

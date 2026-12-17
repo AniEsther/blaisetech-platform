@@ -1,5 +1,6 @@
 // pages/Login.jsx
 import { useState } from 'react';
+import Seo from '../components/Seo';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import PasswordInput from '../components/PasswordInput';
@@ -26,6 +27,7 @@ export default function Login() {
 
   return (
     <div className="auth-page-wrap">
+      <Seo title="Login" />
       <div className="auth-card">
         <h1>Welcome Back</h1>
         <p style={{ color: 'var(--grey)', marginTop: -8 }}>Log in to manage your bookings, orders, and invoices.</p>

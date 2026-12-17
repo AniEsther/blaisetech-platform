@@ -1,16 +1,19 @@
 // pages/Careers.jsx — recruitment portal: job listing + application form.
 import { useEffect, useState } from 'react';
+import Seo from '../components/Seo';
 import api from '../api/axios';
+import { LoadError } from '../components/Loading';
 
 export default function Careers() {
   const [jobs, setJobs] = useState([]);
+  const [loadError, setLoadError] = useState(false);
   const [activeJob, setActiveJob] = useState(null);
   const [form, setForm] = useState({ fullName: '', email: '', phone: '', coverLetter: '' });
   const [cvFile, setCvFile] = useState(null);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    api.get('/jobs').then((res) => setJobs(res.data));
+    api.get('/jobs').then((res) => setJobs(res.data)).catch(() => setLoadError(true));
   }, []);
 
   async function handleApply(e) {
@@ -37,6 +40,7 @@ export default function Careers() {
 
   return (
     <div className="section">
+      <Seo title="Careers" description="Current job openings at Blaisetech Global Resources. Apply online." />
       <h1>Careers at Blaisetech</h1>
       <div className="card-grid">
         {jobs.map((job) => (
@@ -50,7 +54,8 @@ export default function Careers() {
             <button className="btn-secondary" onClick={() => setActiveJob(job)}>Apply Now</button>
           </div>
         ))}
-        {jobs.length === 0 && <p>No open positions at the moment. Please check back later.</p>}
+        {loadError && <LoadError />}
+        {!loadError && jobs.length === 0 && <p>No open positions at the moment. Please check back later.</p>}
       </div>
 
       {activeJob && (

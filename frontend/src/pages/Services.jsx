@@ -1,6 +1,8 @@
 // pages/Services.jsx — public list of services pulled from the database, with richer copy.
 import { useEffect, useState } from 'react';
+import Seo from '../components/Seo';
 import api from '../api/axios';
+import { LoadError } from '../components/Loading';
 import { BoltIcon, SolarIcon, ToolIcon, ShieldIcon, ClockIcon, BuildingIcon } from '../components/Icons';
 
 const ICONS_BY_CATEGORY = {
@@ -14,27 +16,31 @@ const ICONS_BY_CATEGORY = {
 export default function Services() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     api.get('/services')
       .then((res) => setServices(res.data))
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
   }, []);
 
   return (
     <div>
+      <Seo title="Services" description="Electrical installation, solar energy systems, maintenance, troubleshooting and consultation services from Blaisetech Global Resources." />
       <section className="hero" style={{ padding: '60px 20px' }}>
         <p className="eyebrow">What We Do</p>
         <h1>Our Services</h1>
         <p>
           From first-fix wiring to full solar power backup, every service we
           offer is carried out by trained technicians, backed by a clear
-          quotation and a workmanship guarantee.
+          quotation before any work begins.
         </p>
       </section>
 
       <div className="section">
         {loading && <p>Loading services...</p>}
+        {loadError && <LoadError />}
         <div className="card-grid">
           {services.map((s) => {
             const Icon = ICONS_BY_CATEGORY[s.category] || BuildingIcon;
