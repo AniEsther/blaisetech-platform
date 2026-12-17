@@ -10,7 +10,8 @@ require('dotenv').config();
 // computer (localhost) it is safe to let the driver fetch the key. For remote
 // databases (Railway) we do not enable this unless DB_ALLOW_PUBLIC_KEY=true.
 const isLocal = ['localhost', '127.0.0.1', '::1', undefined, ''].includes(process.env.DB_HOST);
-const allowKey = isLocal || process.env.DB_ALLOW_PUBLIC_KEY === 'true';
+const isPrivate = /\.railway\.internal$/.test(process.env.DB_HOST || '');
+const allowKey = isLocal || isPrivate || process.env.DB_ALLOW_PUBLIC_KEY === 'true';
 
 const sequelize = new Sequelize(
   process.env.DB_NAME,
