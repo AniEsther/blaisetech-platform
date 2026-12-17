@@ -1,5 +1,4 @@
-// context/AuthContext.jsx — keeps track of "who is logged in" across the
-// whole app, so any page can check the current user without re-fetching.
+// context/AuthContext.jsx
 
 import { createContext, useContext, useState, useEffect } from 'react';
 import api from '../api/axios';
@@ -12,10 +11,12 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const token = localStorage.getItem('token');
+
     if (!token) {
       setLoading(false);
       return;
     }
+
     api.get('/auth/me')
       .then((res) => setUser(res.data))
       .catch(() => localStorage.removeItem('token'))
@@ -30,7 +31,13 @@ export function AuthProvider({ children }) {
   }
 
   async function register(fullName, email, phone, password) {
-    const res = await api.post('/auth/register', { fullName, email, phone, password });
+    const res = await api.post('/auth/register', {
+      fullName,
+      email,
+      phone,
+      password,
+    });
+
     localStorage.setItem('token', res.data.token);
     setUser(res.data.user);
     return res.data.user;
@@ -42,7 +49,9 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, loading, login, register, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

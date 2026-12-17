@@ -1,21 +1,17 @@
 // pages/Portfolio.jsx — showcases completed projects, with fuller framing copy.
 import { useEffect, useState } from 'react';
-import api, { assetUrl } from '../api/axios';
-import Seo from '../components/Seo';
-import { Loading, LoadError } from '../components/Loading';
-import { BoltIcon } from '../components/Icons';
+import api from '../api/axios';
+import PhotoPlaceholder from '../components/PhotoPlaceholder';
 
 export default function Portfolio() {
   const [projects, setProjects] = useState([]);
-  const [state, setState] = useState('loading');
 
   useEffect(() => {
-    api.get('/projects').then((res) => { setProjects(res.data); setState('ok'); }).catch(() => setState('error'));
+    api.get('/projects').then((res) => setProjects(res.data));
   }, []);
 
   return (
     <div>
-      <Seo title="Portfolio" description="Electrical installations, solar systems and upgrades completed by Blaisetech Global Resources." />
       <section className="hero" style={{ padding: '60px 20px' }}>
         <p className="eyebrow">Our Work</p>
         <h1>Projects We're Proud Of</h1>
@@ -27,9 +23,9 @@ export default function Portfolio() {
           {projects.map((p) => (
             <div key={p.id} className="card product-card">
               {p.imageUrl ? (
-                <img src={assetUrl(p.imageUrl)} alt={p.title} loading="lazy" />
+                <img src={p.imageUrl} alt={p.title} />
               ) : (
-                <div className="project-tile" aria-hidden="true"><BoltIcon /></div>
+                <PhotoPlaceholder label={`Add a photo for "${p.title}"`} height={140} />
               )}
               <h3>{p.title}</h3>
               <p>{p.description}</p>
@@ -39,9 +35,7 @@ export default function Portfolio() {
               </div>
             </div>
           ))}
-          {state === 'loading' && <Loading />}
-          {state === 'error' && <LoadError />}
-          {state === 'ok' && projects.length === 0 && <p>No projects to show yet — our portfolio is growing. Check back soon.</p>}
+          {projects.length === 0 && <p>No projects to show yet — our portfolio is growing. Check back soon.</p>}
         </div>
       </div>
     </div>

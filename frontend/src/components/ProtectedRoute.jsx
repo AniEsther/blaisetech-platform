@@ -1,6 +1,3 @@
-// components/ProtectedRoute.jsx — wraps a page and only lets it render if the
-// user is logged in (and, optionally, has the right role like "admin").
-
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 

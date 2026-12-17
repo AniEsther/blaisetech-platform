@@ -1,6 +1,6 @@
 // pages/AdminDashboard.jsx — admin's control center for every module of the platform.
 import React, { useEffect, useState } from 'react';
-import api, { assetUrl } from '../api/axios';
+import api from '../api/axios';
 import { DocumentIcon, ReceiptIcon, ClipboardIcon, TruckIcon } from '../components/Icons';
 
 export default function AdminDashboard() {
@@ -28,15 +28,11 @@ export default function AdminDashboard() {
   const [editingServiceId, setEditingServiceId] = useState(null);
   const [editServiceForm, setEditServiceForm] = useState({});
 
-  const [newJob, setNewJob] = useState({ title: '', description: '', requirements: '', location: '', employmentType: 'Full-time' });
+  const [newJob, setNewJob] = useState({ title: '', description: '', location: '', employmentType: 'Full-time' });
   const [expandedJobId, setExpandedJobId] = useState(null);
-  const [editingJobId, setEditingJobId] = useState(null);
-  const [editJobForm, setEditJobForm] = useState({});
 
   const [newTechnician, setNewTechnician] = useState({ fullName: '', email: '', phone: '' });
   const [inviteLink, setInviteLink] = useState('');
-  const [editingTechnicianId, setEditingTechnicianId] = useState(null);
-  const [editTechnicianForm, setEditTechnicianForm] = useState({});
   const [newTask, setNewTask] = useState({ technicianId: '', title: '', instructions: '', dueDate: '', bookingId: '' });
 
   const [newProduct, setNewProduct] = useState({ name: '', description: '', price: '', stockQuantity: '', category: '' });
@@ -163,7 +159,7 @@ export default function AdminDashboard() {
     setMessage('');
     try {
       await api.post('/jobs', newJob);
-      setNewJob({ title: '', description: '', requirements: '', location: '', employmentType: 'Full-time' });
+      setNewJob({ title: '', description: '', location: '', employmentType: 'Full-time' });
       setMessage('Job listing posted.');
       loadAll();
     } catch (err) {
@@ -173,27 +169,6 @@ export default function AdminDashboard() {
   async function toggleJobOpen(job) {
     await api.patch(`/jobs/${job.id}`, { isOpen: !job.isOpen });
     loadAll();
-  }
-  function startEditJob(job) {
-    setEditingJobId(job.id);
-    setEditJobForm({
-      title: job.title,
-      description: job.description,
-      requirements: job.requirements || '',
-      location: job.location || '',
-      employmentType: job.employmentType || 'Full-time',
-    });
-  }
-  async function saveJobEdit(id) {
-    setMessage('');
-    try {
-      await api.patch(`/jobs/${id}`, editJobForm);
-      setEditingJobId(null);
-      setMessage('Job listing updated.');
-      loadAll();
-    } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not update job.');
-    }
   }
   async function viewApplications(jobId) {
     if (expandedJobId === jobId) { setExpandedJobId(null); return; }
@@ -260,33 +235,6 @@ export default function AdminDashboard() {
       loadAll();
     } catch (err) {
       setMessage(err.response?.data?.message || 'Could not restore access.');
-    }
-  }
-  async function resendTechnicianInvite(id) {
-    setMessage('');
-    setInviteLink('');
-    try {
-      const res = await api.patch(`/admin/technicians/${id}/resend-invite`);
-      setMessage(res.data.message);
-      if (res.data.devInviteToken) setInviteLink(`${window.location.origin}/set-password/${res.data.devInviteToken}`);
-      loadAll();
-    } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not resend invite.');
-    }
-  }
-  function startEditTechnician(t) {
-    setEditingTechnicianId(t.id);
-    setEditTechnicianForm({ fullName: t.fullName, email: t.email, phone: t.phone || '' });
-  }
-  async function saveTechnicianEdit(id) {
-    setMessage('');
-    try {
-      await api.patch(`/admin/technicians/${id}`, editTechnicianForm);
-      setEditingTechnicianId(null);
-      setMessage('Technician details updated.');
-      loadAll();
-    } catch (err) {
-      setMessage(err.response?.data?.message || 'Could not update technician.');
     }
   }
 
@@ -439,7 +387,7 @@ export default function AdminDashboard() {
             immediately delivered to the customer as an invoice waiting for payment. No separate
             approval step needed.
           </p>
-          {quotations.map((q) => (
+          {quotations.filter((q) => q.status !== 'rejected').map((q) => (
             <div key={q.id} className="panel-card quote-card">
               <div className="quote-header">
                 <div>
@@ -461,7 +409,7 @@ export default function AdminDashboard() {
               </div>
 
               {q.documentUrl && (
-                <a href={assetUrl(q.documentUrl)} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />View Currently Attached Document</a>
+                <a href={q.documentUrl} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />View Currently Attached Document</a>
               )}
 
               <div className="quote-actions">
@@ -479,7 +427,7 @@ export default function AdminDashboard() {
               </div>
             </div>
           ))}
-          {quotations.length === 0 && <p>No quotation requests yet.</p>}
+          {quotations.filter((q) => q.status !== 'rejected').length === 0 && <p>No quotation requests yet.</p>}
         </div>
       )}
 
@@ -493,7 +441,7 @@ export default function AdminDashboard() {
                 <td>{inv.Quotation?.Service?.name}</td>
                 <td>₦{Number(inv.totalAmount).toLocaleString()}</td>
                 <td><span className={`badge ${inv.status}`}>{inv.status.replace('_', ' ')}</span></td>
-                <td>{inv.receiptUrl ? <a href={assetUrl(inv.receiptUrl)} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Receipt</a> : <span className="no-file">Not uploaded</span>}</td>
+                <td>{inv.receiptUrl ? <a href={inv.receiptUrl} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Receipt</a> : <span className="no-file">Not uploaded</span>}</td>
                 <td>
                   {inv.status === 'pending_confirmation' && (
                     <button className="btn-small primary" onClick={() => confirmPayment(inv)}>Confirm Payment</button>
@@ -591,8 +539,6 @@ export default function AdminDashboard() {
                 </select>
               </div>
               <textarea placeholder="Job description" required value={newJob.description} onChange={(e) => setNewJob({ ...newJob, description: e.target.value })} />
-              <label>Requirements (optional)</label>
-              <textarea placeholder="Qualifications, skills, or experience needed" value={newJob.requirements} onChange={(e) => setNewJob({ ...newJob, requirements: e.target.value })} />
               <button type="submit" className="btn-primary">Post Job</button>
             </form>
           </div>
@@ -602,45 +548,18 @@ export default function AdminDashboard() {
             <tbody>
               {jobs.map((job) => (
                 <React.Fragment key={job.id}>
-                  {editingJobId === job.id ? (
-                    <tr>
-                      <td colSpan={5}>
-                        <div className="panel-card" style={{ margin: 0 }}>
-                          <div className="form">
-                            <div className="form-row">
-                              <input placeholder="Job title" value={editJobForm.title} onChange={(e) => setEditJobForm({ ...editJobForm, title: e.target.value })} />
-                              <input placeholder="Location" value={editJobForm.location} onChange={(e) => setEditJobForm({ ...editJobForm, location: e.target.value })} />
-                              <select value={editJobForm.employmentType} onChange={(e) => setEditJobForm({ ...editJobForm, employmentType: e.target.value })}>
-                                <option>Full-time</option><option>Part-time</option><option>Contract</option>
-                              </select>
-                            </div>
-                            <label>Description</label>
-                            <textarea value={editJobForm.description} onChange={(e) => setEditJobForm({ ...editJobForm, description: e.target.value })} />
-                            <label>Requirements</label>
-                            <textarea value={editJobForm.requirements} onChange={(e) => setEditJobForm({ ...editJobForm, requirements: e.target.value })} />
-                            <div className="table-actions" style={{ marginTop: 10 }}>
-                              <button className="btn-small primary" onClick={() => saveJobEdit(job.id)}>Save Changes</button>
-                              <button className="btn-small" onClick={() => setEditingJobId(null)}>Cancel</button>
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    <tr>
-                      <td>{job.title}</td>
-                      <td>{job.location}</td>
-                      <td>{job.employmentType}</td>
-                      <td><span className={`badge ${job.isOpen ? 'confirmed' : 'cancelled'}`}>{job.isOpen ? 'Open' : 'Closed'}</span></td>
-                      <td className="table-actions">
-                        <button className="btn-small" onClick={() => startEditJob(job)}>Edit</button>
-                        <button className="btn-small" onClick={() => toggleJobOpen(job)}>{job.isOpen ? 'Close' : 'Reopen'}</button>
-                        <button className="btn-small primary" onClick={() => viewApplications(job.id)}>
-                          {expandedJobId === job.id ? 'Hide Applications' : 'View Applications'}
-                        </button>
-                      </td>
-                    </tr>
-                  )}
+                  <tr>
+                    <td>{job.title}</td>
+                    <td>{job.location}</td>
+                    <td>{job.employmentType}</td>
+                    <td><span className={`badge ${job.isOpen ? 'confirmed' : 'cancelled'}`}>{job.isOpen ? 'Open' : 'Closed'}</span></td>
+                    <td className="table-actions">
+                      <button className="btn-small" onClick={() => toggleJobOpen(job)}>{job.isOpen ? 'Close' : 'Reopen'}</button>
+                      <button className="btn-small primary" onClick={() => viewApplications(job.id)}>
+                        {expandedJobId === job.id ? 'Hide Applications' : 'View Applications'}
+                      </button>
+                    </td>
+                  </tr>
                   {expandedJobId === job.id && (
                     <tr>
                       <td colSpan={5}>
@@ -655,7 +574,7 @@ export default function AdminDashboard() {
                             </div>
                             <p>{app.coverLetter}</p>
                             <div className="table-actions">
-                              <a href={assetUrl(app.cvUrl)} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />Download CV</a>
+                              <a href={app.cvUrl} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />Download CV</a>
                               <select value={app.status} onChange={(e) => updateApplicationStatus(job.id, app.id, e.target.value)}>
                                 <option value="submitted">Submitted</option>
                                 <option value="reviewed">Reviewed</option>
@@ -726,8 +645,7 @@ export default function AdminDashboard() {
               <thead><tr><th>Name</th><th>Email</th><th>Account</th><th>Access</th><th>Action</th></tr></thead>
               <tbody>
                 {technicians.map((t) => (
-                  <React.Fragment key={t.id}>
-                  <tr>
+                  <tr key={t.id}>
                     <td>{t.fullName}</td>
                     <td>{t.email}</td>
                     <td>
@@ -740,34 +658,12 @@ export default function AdminDashboard() {
                         ? <span className="badge confirmed">Active</span>
                         : <span className="badge cancelled">Revoked</span>}
                     </td>
-                    <td className="table-actions">
-                      {!t.accountSetupComplete && (
-                        <button className="btn-small primary" onClick={() => resendTechnicianInvite(t.id)}>Resend Invite</button>
-                      )}
-                      <button className="btn-small" onClick={() => startEditTechnician(t)}>Edit</button>
+                    <td>
                       {t.isActive
                         ? <button className="btn-small danger" onClick={() => deactivateTechnician(t.id)}>Revoke Access</button>
                         : <button className="btn-small primary" onClick={() => reactivateTechnician(t.id)}>Restore Access</button>}
                     </td>
                   </tr>
-                  {editingTechnicianId === t.id && (
-                    <tr>
-                      <td colSpan={5}>
-                        <div className="panel-card" style={{ margin: 0 }}>
-                          <div className="form-row">
-                            <input placeholder="Full name" value={editTechnicianForm.fullName} onChange={(e) => setEditTechnicianForm({ ...editTechnicianForm, fullName: e.target.value })} />
-                            <input placeholder="Email" type="email" value={editTechnicianForm.email} onChange={(e) => setEditTechnicianForm({ ...editTechnicianForm, email: e.target.value })} />
-                            <input placeholder="Phone" value={editTechnicianForm.phone} onChange={(e) => setEditTechnicianForm({ ...editTechnicianForm, phone: e.target.value })} />
-                          </div>
-                          <div className="table-actions" style={{ marginTop: 10 }}>
-                            <button className="btn-small primary" onClick={() => saveTechnicianEdit(t.id)}>Save</button>
-                            <button className="btn-small" onClick={() => setEditingTechnicianId(null)}>Cancel</button>
-                          </div>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                  </React.Fragment>
                 ))}
                 {technicians.length === 0 && <tr><td colSpan={5}>No technicians yet.</td></tr>}
               </tbody>
@@ -864,7 +760,7 @@ export default function AdminDashboard() {
               </div>
 
               {o.receiptUrl && (
-                <a href={assetUrl(o.receiptUrl)} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
+                <a href={o.receiptUrl} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
               )}
               {o.paymentStatus === 'pending_confirmation' && (
                 <button className="btn-small primary" style={{ marginTop: 10 }} onClick={() => confirmOrderPayment(o.id)}>Confirm Payment</button>
@@ -906,7 +802,7 @@ export default function AdminDashboard() {
           <div className="card-grid">
             {projects.map((p) => (
               <div key={p.id} className="card product-card">
-                {p.imageUrl && <img src={assetUrl(p.imageUrl)} alt={p.title} />}
+                {p.imageUrl && <img src={p.imageUrl} alt={p.title} />}
                 {editingProjectId === p.id ? (
                   <div className="form">
                     <label>Title</label>

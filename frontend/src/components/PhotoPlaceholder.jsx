@@ -1,10 +1,46 @@
-// components/PhotoPlaceholder.jsx — marks a spot where the business owner
-// should drop in a real photo of their team/projects. Keeps the layout
-// looking finished before real photos are added, without using stock images
-// that Blaisetech doesn't have rights to.
-export default function PhotoPlaceholder({ label = 'Add project photo here', height = 180 }) {
+// components/PhotoPlaceholder.jsx
+// Temporary placeholder for real Blaisetech project or team photos.
+
+// export default function PhotoPlaceholder({
+//   label = 'Add project photo here',
+//   height = 180,
+// }) {
+//   return (
+//     <div
+//       className="photo-placeholder"
+//       style={{ minHeight: `${height}px` }}
+//     >
+//       <span>📷</span>
+//       <p>{label}</p>
+//     </div>
+//   );
+// }
+
+export default function PhotoPlaceholder({
+  label = "Add project photo here",
+  height = 180,
+  image
+}) {
+  if (image) {
+    return (
+      <img
+        src={image}
+        alt={label}
+        style={{
+          width: "100%",
+          height,
+          objectFit: "cover",
+          borderRadius: "10px"
+        }}
+      />
+    );
+  }
+
   return (
-    <div className="photo-placeholder" style={{ minHeight: height }}>
+    <div
+      className="photo-placeholder"
+      style={{ minHeight: height }}
+    >
       📷 {label}
     </div>
   );
