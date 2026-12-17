@@ -31,53 +31,63 @@ async function getDashboardSummary(req, res, next) {
   } catch (err) { next(err); }
 }
 
-// POST /api/admin/technicians — admin invites a technician by email.
-// No password is set here — an unusable random password is stored as a
-// placeholder, and the technician sets their own password (plus profile
-// details like home address) through the invite link.
+// Generates an easy-to-read temporary password, e.g. "Blaise-4827-Kp".
+function generatePassword() {
+  const letters = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
+  const pick = () => letters[crypto.randomInt(letters.length)];
+  return `Blaise-${crypto.randomInt(1000, 9999)}-${pick()}${pick()}`;
+}
+
+async function emailCredentials(technician, password, subject, intro) {
+  const loginUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/login`;
+  return sendMail({
+    to: technician.email,
+    subject,
+    heading: `Hi ${technician.fullName}`,
+    message: `${intro} Email: ${technician.email} — Password: ${password}. Please log in and change your password after your first login.`,
+    ctaLabel: 'Log In',
+    ctaUrl: loginUrl,
+  });
+}
+
+// POST /api/admin/technicians — admin creates a technician account and gets
+// the login details straight away (shown once in the dashboard, and also
+// emailed when email is configured). If no password is typed, one is generated.
 async function inviteTechnician(req, res, next) {
   try {
     const { fullName, email, phone } = req.body;
+    let { password } = req.body;
     if (!fullName || !email) {
       return res.status(400).json({ message: 'Full name and email are required.' });
+    }
+    if (password && String(password).length < 8) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters (or leave it blank to generate one).' });
     }
     const existing = await User.findOne({ where: { email } });
     if (existing) return res.status(409).json({ message: 'An account with this email already exists.' });
 
-    const placeholderPassword = await bcrypt.hash(crypto.randomBytes(16).toString('hex'), 10);
-
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+    password = password || generatePassword();
 
     const technician = await User.create({
       fullName, email, phone,
-      password: placeholderPassword,
+      password: await bcrypt.hash(password, 10),
       role: 'technician',
-      accountSetupComplete: false,
-      resetPasswordToken: hashedToken,
-      resetPasswordExpires: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // 3 days to accept the invite
+      accountSetupComplete: true,
+      isActive: true,
     });
 
-    const setupUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/set-password/${rawToken}`;
+    const emailSent = await emailCredentials(
+      technician, password, 'Your Technician Login Details',
+      "You've been added as a technician at Blaisetech Global Resources. Your login details:"
+    );
 
-    const emailSent = await sendMail({
-      to: technician.email,
-      subject: 'You\'ve Been Added as a Technician',
-      heading: `Welcome, ${technician.fullName}`,
-      message: `You've been added as a technician at Blaisetech Global Resources. Click the button below to set up your password and complete your profile. This link expires in 3 days.`,
-      ctaLabel: 'Set Up My Account',
-      ctaUrl: setupUrl,
-    });
-
-    const response = {
+    res.status(201).json({
       message: emailSent
-        ? 'Technician invited — a setup email has been sent to them.'
-        : 'Technician invited. Share the setup link with them so they can create their own password.',
+        ? 'Technician created. Login details were also emailed to them.'
+        : 'Technician created. Copy the login details below and give them to the technician.',
       technician: { id: technician.id, fullName: technician.fullName, email: technician.email },
-    };
-    if (!emailSent) response.devInviteToken = rawToken;
-
-    res.status(201).json(response);
+      credentials: { email: technician.email, password },
+    });
   } catch (err) { next(err); }
 }
 
@@ -118,47 +128,42 @@ async function reactivateTechnician(req, res, next) {
   } catch (err) { next(err); }
 }
 
-// PATCH /api/admin/technicians/:id/resend-invite
-// For when a technician never got around to (or lost) their setup link.
-// Generates a fresh token — the old link stops working once this runs.
+// PATCH /api/admin/technicians/:id/reset-password
+// Sets a new password (typed by the admin, or generated) and returns it once.
+// Also makes a technician who was only "invited" able to log in straight away.
 async function resendTechnicianInvite(req, res, next) {
   try {
     const technician = await User.findOne({ where: { id: req.params.id, role: 'technician' } });
     if (!technician) return res.status(404).json({ message: 'Technician not found.' });
-    if (technician.accountSetupComplete) {
-      return res.status(400).json({ message: 'This technician has already completed account setup.' });
-    }
 
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
-    technician.resetPasswordToken = hashedToken;
-    technician.resetPasswordExpires = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+    let { password } = req.body || {};
+    if (password && String(password).length < 8) {
+      return res.status(400).json({ message: 'Password must be at least 8 characters.' });
+    }
+    password = password || generatePassword();
+
+    technician.password = await bcrypt.hash(password, 10);
+    technician.accountSetupComplete = true;
+    technician.resetPasswordToken = null;
+    technician.resetPasswordExpires = null;
     await technician.save();
 
-    const setupUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/set-password/${rawToken}`;
+    const emailSent = await emailCredentials(
+      technician, password, 'Your New Login Details',
+      'Your password has been reset by the admin. Your login details:'
+    );
 
-    const emailSent = await sendMail({
-      to: technician.email,
-      subject: 'Your Account Setup Link',
-      heading: `Hi ${technician.fullName}`,
-      message: 'Here\'s a fresh link to finish setting up your technician account. Your previous setup link no longer works. This one expires in 3 days.',
-      ctaLabel: 'Set Up My Account',
-      ctaUrl: setupUrl,
-    });
-
-    const response = {
+    res.json({
       message: emailSent
-        ? 'A new setup email has been sent to the technician — the old link no longer works.'
-        : 'A new setup link has been generated — the old one no longer works.',
-    };
-    if (!emailSent) response.devInviteToken = rawToken;
-
-    res.json(response);
+        ? 'New password set and emailed to the technician.'
+        : 'New password set. Copy the login details below and give them to the technician.',
+      credentials: { email: technician.email, password },
+    });
   } catch (err) { next(err); }
 }
 
 // PATCH /api/admin/technicians/:id — edit a technician's basic contact
-// details (useful for fixing a typo'd email before resending an invite).
+// details.
 async function updateTechnicianProfile(req, res, next) {
   try {
     const technician = await User.findOne({ where: { id: req.params.id, role: 'technician' } });
