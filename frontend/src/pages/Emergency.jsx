@@ -1,5 +1,6 @@
 // pages/Emergency.jsx — priority fault reporting module (login required).
 import { useState } from 'react';
+import Seo from '../components/Seo';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
@@ -12,6 +13,7 @@ export default function Emergency() {
   if (!user) {
     return (
       <div className="section narrow">
+        <Seo title="Emergency Service" description="Request urgent electrical help 24/7 from Blaisetech Global Resources in Enugu State." />
         <h1>Emergency Service Request</h1>
         <div className="auth-prompt">
           <p>Please log in or create an account to submit an emergency request. This lets us verify who to contact and track your request from your dashboard.</p>

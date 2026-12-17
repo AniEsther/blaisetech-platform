@@ -17,6 +17,9 @@ import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import CompleteInvite from './pages/CompleteInvite';
+import Privacy from './pages/Privacy';
+import Terms from './pages/Terms';
+import NotFound from './pages/NotFound';
 import CustomerDashboard from './pages/CustomerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import TechnicianDashboard from './pages/TechnicianDashboard';
@@ -49,7 +52,9 @@ export default function App() {
           <Route path="/technician" element={
             <ProtectedRoute role="technician"><TechnicianDashboard /></ProtectedRoute>
           } />
-          <Route path="*" element={<p style={{ padding: 40 }}>Page not found.</p>} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />

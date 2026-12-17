@@ -1,10 +1,10 @@
 // pages/CustomerDashboard.jsx — logged-in customer's hub: book a service,
 // track quotations/invoices, upload payment receipts, shop for products.
 import { useEffect, useState } from 'react';
-import api from '../api/axios';
+import api, { assetUrl } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { ClipboardIcon, ClockIcon, BuildingIcon, DocumentIcon, ReceiptIcon, CheckCircleIcon } from '../components/Icons';
-import { ONLINE_PAYMENTS_ENABLED } from '../config';
+import { ONLINE_PAYMENTS_ENABLED, loadPaystack } from '../config';
 
 export default function CustomerDashboard() {
   const { user } = useAuth();
@@ -107,12 +107,13 @@ export default function CustomerDashboard() {
     }
   }
 
-  function payForOrderOnline(order) {
+  async function payForOrderOnline(order) {
     setMessage('');
     if (!ONLINE_PAYMENTS_ENABLED) {
       setMessage('Online payment is currently not available — it will be turned on soon. Please upload your payment receipt for now.');
       return;
     }
+    await loadPaystack();
     if (!window.PaystackPop) {
       setMessage('Online payment isn\'t available right now — please upload a payment receipt instead.');
       return;
@@ -273,7 +274,7 @@ export default function CustomerDashboard() {
                 <td><span className={`badge ${q.status}`}>{q.status === 'draft' ? 'awaiting quote' : q.status}</span></td>
                 <td>
                   {q.documentUrl
-                    ? <a href={q.documentUrl} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />View Document</a>
+                    ? <a href={assetUrl(q.documentUrl)} target="_blank" rel="noreferrer" className="file-link"><DocumentIcon />View Document</a>
                     : <span className="no-file">No document attached</span>}
                 </td>
               </tr>
@@ -298,7 +299,7 @@ export default function CustomerDashboard() {
               {inv.status === 'unpaid' && (
                 <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-                    <button className="btn-primary" onClick={() => payInvoiceOnline(inv)}>Pay Online</button>
+                    {ONLINE_PAYMENTS_ENABLED && <button className="btn-primary" onClick={() => payInvoiceOnline(inv)}>Pay Online</button>}
                     <span style={{ color: 'var(--grey)', fontSize: '0.85rem' }}>or upload a receipt below</span>
                   </div>
                   <label style={{ fontWeight: 600, fontSize: '0.9rem' }}>Upload Payment Receipt</label>
@@ -315,7 +316,7 @@ export default function CustomerDashboard() {
                 </p>
               )}
               {inv.receiptUrl && (
-                <a href={inv.receiptUrl} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
+                <a href={assetUrl(inv.receiptUrl)} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
               )}
             </div>
           ))}
@@ -328,7 +329,7 @@ export default function CustomerDashboard() {
           <div className="card-grid">
             {products.map((p) => (
               <div key={p.id} className="card product-card">
-                {p.imageUrl && <img src={p.imageUrl} alt={p.name} />}
+                {p.imageUrl && <img src={assetUrl(p.imageUrl)} alt={p.name} loading="lazy" />}
                 <h3>{p.name}</h3>
                 <p>{p.description}</p>
                 <p className="price">₦{Number(p.price).toLocaleString()}</p>
@@ -401,7 +402,7 @@ export default function CustomerDashboard() {
                     <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border)' }}>
                       <p className="form-hint" style={{ marginTop: 0 }}>Complete payment so we can process your order.</p>
                       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-                        <button className="btn-primary" onClick={() => payForOrderOnline(o)}>Pay Online Now</button>
+                        {ONLINE_PAYMENTS_ENABLED && <button className="btn-primary" onClick={() => payForOrderOnline(o)}>Pay Online Now</button>}
                         <span style={{ color: 'var(--grey)', fontSize: '0.85rem' }}>or</span>
                         <input type="file" accept="image/*,.pdf" onChange={(e) => setOrderReceiptFiles({ ...orderReceiptFiles, [o.id]: e.target.files[0] })} />
                         <button className="btn-small primary" onClick={() => uploadOrderReceipt(o.id)}>Upload Receipt</button>
@@ -419,7 +420,7 @@ export default function CustomerDashboard() {
                 </>
               )}
               {o.receiptUrl && (
-                <a href={o.receiptUrl} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
+                <a href={assetUrl(o.receiptUrl)} target="_blank" rel="noreferrer" className="file-link receipt"><ReceiptIcon />View Uploaded Receipt</a>
               )}
             </div>
           ))}

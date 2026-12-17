@@ -1,7 +1,7 @@
 // components/PasswordInput.jsx — a password field with a click-to-reveal eye
 // icon, used anywhere someone types a password (login, register, reset).
 import { useState } from 'react';
-import { EyeIcon, EyeOffIcon } from '../pages/Icons';
+import { EyeIcon, EyeOffIcon } from './Icons';
 
 export default function PasswordInput({ value, onChange, required = false, placeholder = '' }) {
   const [visible, setVisible] = useState(false);

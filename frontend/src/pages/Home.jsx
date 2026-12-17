@@ -1,12 +1,20 @@
 // pages/Home.jsx — the landing page, with fuller marketing copy.
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import api, { assetUrl } from '../api/axios';
+import Seo from '../components/Seo';
 import { BoltIcon, SolarIcon, ToolIcon, ShieldIcon, ClockIcon, BuildingIcon } from '../components/Icons';
-import PhotoPlaceholder from '../components/PhotoPlaceholder';
 import Testimonials from '../components/Testimonials';
 
 export default function Home() {
+  const [projects, setProjects] = useState([]);
+  useEffect(() => {
+    api.get('/projects').then((res) => setProjects(res.data.slice(0, 3))).catch(() => {});
+  }, []);
+
   return (
     <div>
+      <Seo />
       <section className="hero">
         <p className="eyebrow">Electrical Engineering &amp; Technology</p>
         <h1>Power You Can Rely On. Service You Can Trust.</h1>
@@ -15,17 +23,17 @@ export default function Home() {
           installation, solar energy systems, maintenance, and rapid-response
           troubleshooting for homes, offices, and industries across Enugu State
           and beyond. From a single faulty socket to a full solar power backup,
-          our licensed technicians get it done right the first time.
+          our skilled technicians get it done right the first time.
         </p>
         <div className="hero-actions">
           <Link to="/services" className="btn-primary">Explore Our Services</Link>
           <Link to="/emergency" className="btn-secondary">Request Emergency Service</Link>
         </div>
         <div className="hero-stats">
-          <div><strong>10+</strong><span>Years Combined Experience</span></div>
-          <div><strong>500+</strong><span>Jobs Completed</span></div>
           <div><strong>24/7</strong><span>Emergency Response</span></div>
-          <div><strong>100%</strong><span>Licensed Technicians</span></div>
+          <div><strong>Free</strong><span>Online Quotation</span></div>
+          <div><strong>Online</strong><span>Booking &amp; Job Tracking</span></div>
+          <div><strong>3 in 1</strong><span>Homes · Offices · Industry</span></div>
         </div>
       </section>
 
@@ -76,7 +84,7 @@ export default function Home() {
         <h2>Built On Safety, Precision, and Accountability</h2>
         <div className="card-grid">
           <div>
-            <h3>Certified &amp; Experienced</h3>
+            <h3>Trained &amp; Experienced</h3>
             <p>Every technician we send to your site is trained, vetted, and held to a strict safety standard — no shortcuts, no guesswork.</p>
           </div>
           <div>
@@ -90,18 +98,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section">
-        <p className="section-label">Recent Work</p>
-        <h2>A Glimpse Into Our Projects</h2>
-        <div className="card-grid">
-          <PhotoPlaceholder label="Add a photo from a recent installation" />
-          <PhotoPlaceholder label="Add a photo from a solar project" />
-          <PhotoPlaceholder label="Add a photo of your team on-site" />
-        </div>
-        <p style={{ marginTop: 20 }}>
-          <Link to="/portfolio" className="btn-secondary">View Full Portfolio</Link>
-        </p>
-      </section>
+      {projects.length > 0 && (
+        <section className="section">
+          <p className="section-label">Recent Work</p>
+          <h2>A Glimpse Into Our Projects</h2>
+          <div className="card-grid">
+            {projects.map((p) => (
+              <div key={p.id} className="card product-card">
+                {p.imageUrl
+                  ? <img src={assetUrl(p.imageUrl)} alt={p.title} loading="lazy" />
+                  : <div className="project-tile" aria-hidden="true"><BoltIcon /></div>}
+                <h3>{p.title}</h3>
+                <p>{p.description}</p>
+              </div>
+            ))}
+          </div>
+          <p style={{ marginTop: 20 }}>
+            <Link to="/portfolio" className="btn-secondary">View Full Portfolio</Link>
+          </p>
+        </section>
+      )}
 
       <Testimonials />
     </div>
